@@ -13,7 +13,7 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 ## Operations
 
 **Person**
-- **Search**: count the people who match a description and preview a few of them. Free.
+- **Search**: count the people who match a description and preview a few of them. Free. Returns one item: `total` (how many match), `summary` (how the description was read) and `previews` (masked name, title, industry, company size, location).
 - **Unlock Many**: unlock the full profiles of up to 100 people who match a description, optionally with their verified work emails. 1 credit a person new to your account, 1 more for each email found.
 - **Get Work Email**: look up the verified work email of a person unlocked before. 1 credit, refunded when none is found.
 
