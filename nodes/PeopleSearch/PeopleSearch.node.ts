@@ -55,7 +55,19 @@ export class PeopleSearch implements INodeType {
 						description: 'Count the people who match a description and preview a few of them. Free.',
 						routing: {
 							request: { method: 'POST', url: '/search', body: { query: '={{$parameter.query}}', limit: '={{$parameter.previewCount}}' } },
-							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'results' } }] },
+							// One item: how many people match (the point of a free search), how the description was read,
+							// and the masked previews. An agent using this as a tool reads the count; zero matches is an item too.
+							output: {
+								postReceive: [
+									{
+										type: 'set',
+										properties: {
+											value:
+												'={{ { total: $response.body.total, summary: $response.body.summary, previews: ($response.body.results || []).map(p => ({ name: p.maskedName, title: p.title, industry: p.industry, companySize: p.companySize, location: p.location })) } }}',
+										},
+									},
+								],
+							},
 						},
 					},
 					{
