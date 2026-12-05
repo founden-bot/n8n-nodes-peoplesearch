@@ -49,3 +49,11 @@ Searching is free; credits are spent only on people unlocked and emails found. A
 - [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes)
 - [PeopleSearch.im API reference](https://peoplesearch.im/developers)
 - [Pricing](https://peoplesearch.im/pricing)
+
+## Pricing
+
+- **Free starter credits:** every new account starts with 10 free credits (and searching is free).
+- **Pay-as-you-go credit packs:** from $5 (100 credits) to $349 (10,000 credits). Unused credits never expire.
+- **Monthly Rollover Plans:** Starter ($19/mo for 500 credits), Growth ($49/mo for 1,500 credits), or Scale ($149/mo for 5,000 credits). Unused credits roll over every month, and new subscribers get 20% off Month 1 with code `ROLLOVER20` (offer ends December 12, 2026).
+
+See the step-by-step [n8n enrichment guide](https://peoplesearch.im/developers/n8n) or compare options on [peoplesearch.im/pricing](https://peoplesearch.im/pricing).
