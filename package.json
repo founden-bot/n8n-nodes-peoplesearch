@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-peoplesearch",
-  "version": "0.1.2",
-  "description": "PeopleSearch.im for n8n: find people and verified work emails from a plain-English description, unlock profiles, find and verify work emails, and search companies.",
+  "version": "0.2.0",
+  "description": "PeopleSearch.im for n8n: 24/7 live company/domain intelligence (WHOIS, DNS/SPF/DMARC, website contacts, tech stack, open jobs), people search, and verified work emails.",
   "keywords": [
     "n8n-community-node-package",
     "n8n",
