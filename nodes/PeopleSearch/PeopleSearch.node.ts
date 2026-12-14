@@ -223,6 +223,46 @@ export class PeopleSearch implements INodeType {
 				displayOptions: { show: { resource: ['company'] } },
 				options: [
 					{
+						name: 'Company & Domain Intel',
+						value: 'companyIntel',
+						action: 'Enrich a company domain live contacts tech whois dns jobs',
+						description: 'Pull live website emails, phones, tech stack, WHOIS age, MX/SPF/DMARC, and open jobs (1 credit, 24/7)',
+						routing: {
+							request: { method: 'GET', url: '/tools/company-intel', qs: { domain: '={{$parameter.domain}}' } },
+							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'result' } }] },
+						},
+					},
+					{
+						name: 'Domain WHOIS & Age',
+						value: 'domainWhois',
+						action: 'Look up domain WHOIS and age',
+						description: 'Read authoritative RDAP/WHOIS registrar, creation date, age, expiry, and nameservers (1 credit)',
+						routing: {
+							request: { method: 'GET', url: '/tools/domain-whois', qs: { domain: '={{$parameter.domain}}' } },
+							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'result' } }] },
+						},
+					},
+					{
+						name: 'Email Provider & DNS',
+						value: 'emailProvider',
+						action: 'Audit domain email provider spf and dmarc',
+						description: 'Detect Google Workspace, Microsoft 365, Mimecast, Proofpoint, SPF senders, and DMARC (1 credit)',
+						routing: {
+							request: { method: 'GET', url: '/tools/email-provider', qs: { domain: '={{$parameter.domain}}' } },
+							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'result' } }] },
+						},
+					},
+					{
+						name: 'Open Job Openings',
+						value: 'companyJobs',
+						action: 'Find live company job openings',
+						description: 'Pull open roles from Greenhouse, Lever, Ashby, Workable, or SmartRecruiters (1 credit)',
+						routing: {
+							request: { method: 'GET', url: '/tools/company-jobs', qs: { domain: '={{$parameter.domain}}' } },
+							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'result' } }] },
+						},
+					},
+					{
 						name: 'Search',
 						value: 'search',
 						action: 'Search companies',
@@ -232,8 +272,43 @@ export class PeopleSearch implements INodeType {
 							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'companies' } }] },
 						},
 					},
+					{
+						name: 'Tech Stack Detector',
+						value: 'techStack',
+						action: 'Detect a website tech stack',
+						description: 'Identify CMS, ecommerce, analytics, CRM, payments, CDN, and frameworks live (1 credit)',
+						routing: {
+							request: { method: 'GET', url: '/tools/tech-stack', qs: { domain: '={{$parameter.domain}}' } },
+							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'result' } }] },
+						},
+					},
+					{
+						name: 'Website Contacts',
+						value: 'websiteContacts',
+						action: 'Extract public contacts and socials from a website',
+						description: 'Crawl homepage, contact, about, and legal pages for emails, phones, and socials (1 credit)',
+						routing: {
+							request: { method: 'GET', url: '/tools/website-contacts', qs: { domain: '={{$parameter.domain}}' } },
+							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'result' } }] },
+						},
+					},
 				],
-				default: 'search',
+				default: 'companyIntel',
+			},
+			{
+				displayName: 'Domain',
+				name: 'domain',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: 'e.g. stripe.com',
+				description: 'Company domain or website URL to analyze live',
+				displayOptions: {
+					show: {
+						resource: ['company'],
+						operation: ['companyIntel', 'domainWhois', 'websiteContacts', 'techStack', 'emailProvider', 'companyJobs'],
+					},
+				},
 			},
 			{
 				displayName: 'Description',
