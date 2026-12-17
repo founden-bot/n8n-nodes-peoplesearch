@@ -52,8 +52,8 @@ Searching is free; credits are spent only on people unlocked and emails found. A
 
 ## Pricing
 
-- **Free starter credits:** every new account starts with 10 free credits (and searching is free).
-- **Pay-as-you-go credit packs:** from $5 (100 credits) to $150 (5,600 credits). Unused credits never expire.
-- **Monthly Rollover Plans:** Starter ($19/mo for 600 credits), Growth ($49/mo for 1,800 credits), or Agency ($149/mo for 6,000 credits). Unused credits roll over every month, and new subscribers get 20% off Month 1 with code `ROLLOVER20` (offer ends December 16, 2026).
+- **Free starter credits:** every new account starts with 10 free credits (searching and previews are free).
+- **Pay-as-you-go credit packs:** from $5 Trial (100 credits), $19 Starter (500 credits), $50 Scale (1,800 credits), $150 Agency (5,600 credits), up to $299 Enterprise Bulk (11,000 credits). Unused credits never expire, and new accounts get +50% bonus credits on their first pack within 7 days.
+- **Monthly Rollover Plans:** Starter ($19/mo for 600 credits), Growth ($49/mo for 1,800 credits), or Agency ($149/mo for 6,000 credits). Unused credits roll over every month.
 
-See the step-by-step [n8n enrichment guide](https://peoplesearch.im/developers/n8n) or compare options on [peoplesearch.im/pricing](https://peoplesearch.im/pricing).
+See the step-by-step [n8n enrichment guide](https://peoplesearch.im/developers/n8n), downloadable [workflow templates](https://peoplesearch.im/developers/templates), or compare options on [peoplesearch.im/pricing](https://peoplesearch.im/pricing).
