@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-peoplesearch",
-  "version": "0.2.0",
-  "description": "PeopleSearch.im for n8n: 24/7 live company/domain intelligence (WHOIS, DNS/SPF/DMARC, website contacts, tech stack, open jobs), people search, and verified work emails.",
+  "version": "0.2.2",
+  "description": "PeopleSearch.im for n8n: B2B people search, live-verified work emails, LinkedIn lookup, and live company/domain intelligence (WHOIS, DNS, contacts, tech stack, open jobs).",
   "keywords": [
     "n8n-community-node-package",
     "n8n",
