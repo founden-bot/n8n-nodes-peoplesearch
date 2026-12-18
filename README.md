@@ -22,7 +22,13 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 - **Verify**: check whether an email address will deliver. 1 credit.
 
 **Company**
+- **Company & Domain Intel**: pull live website emails, phones, tech stack, WHOIS age, MX/SPF/DMARC, and open jobs (1 credit).
+- **Domain WHOIS & Age**: read authoritative RDAP/WHOIS registrar, creation date, age, expiry, and nameservers (1 credit).
+- **Email Provider & DNS**: detect Google Workspace, Microsoft 365, Mimecast, Proofpoint, SPF senders, and DMARC (1 credit).
+- **Open Job Openings**: pull open roles from Greenhouse, Lever, Ashby, Workable, or SmartRecruiters (1 credit).
 - **Search**: companies that fit a description (industry, place, size, keywords). Free.
+- **Tech Stack Detector**: identify CMS, ecommerce, analytics, CRM, payments, CDN, and frameworks live (1 credit).
+- **Website Contacts**: crawl homepage, contact, about, and legal pages for emails, phones, and socials (1 credit).
 
 ## Credentials
 
