@@ -47,6 +47,11 @@ Built and tested with n8n 1.x (n8n nodes API version 1). The node is declarative
 - **Lead list in a sheet:** Manual Trigger, then PeopleSearch.im (Person, Unlock Many, "VPs of Sales at SaaS companies in Germany", 25 people, with emails), then Google Sheets (Append Row).
 - **Enrich new CRM contacts:** your CRM's trigger, then PeopleSearch.im (Email, Find by Name) with the contact's first name, last name and company website, then update the contact with `email`.
 - **Clean a list before sending:** a list of addresses, then PeopleSearch.im (Email, Verify), then an IF node on `verdict` equal to `deliverable`.
+- **Ready-to-import Q1 workflow templates (Import from URL in n8n):**
+  - Target-account morning research: `https://peoplesearch.im/n8n/account-research-google-sheets.json`
+  - Hiring-signal recruiting pipeline (ATS jobs -> hiring managers & emails): `https://peoplesearch.im/n8n/hiring-signal-recruiting-pipeline.json`
+  - Tech-stack ICP outbound pipeline (live tech stack -> decision makers & emails): `https://peoplesearch.im/n8n/tech-stack-icp-outbound.json`
+  - Domain intelligence sheet enrichment (contacts, tech, WHOIS, MX, jobs): `https://peoplesearch.im/n8n/domain-intel-google-sheets.json`
 
 Searching is free; credits are spent only on people unlocked and emails found. Anyone can ask to be left out at peoplesearch.im/opt-out.
 
@@ -63,12 +68,3 @@ Searching is free; credits are spent only on people unlocked and emails found. A
 - **Monthly Rollover Plans:** Starter ($19/mo for 600 credits), Growth ($49/mo for 1,800 credits), or Agency ($149/mo for 6,000 credits). Unused credits roll over every month.
 
 See the step-by-step [n8n enrichment guide](https://peoplesearch.im/developers/n8n), downloadable [workflow templates](https://peoplesearch.im/developers/templates), or compare options on [peoplesearch.im/pricing](https://peoplesearch.im/pricing).
-
-## Multi-Assistant MCP & Q1 2027 Prospecting
-
-Use the same PeopleSearch.im API key and shared credit balance ($0 seat fees) across every AI assistant:
-
-- **Claude (Claude.ai, Desktop, Claude Code):** [Claude MCP & Official Plugin Guide](https://peoplesearch.im/mcp/claude)
-- **Perplexity (Desktop, Comet, Sonar workflows):** [Perplexity MCP Prospecting Guide](https://peoplesearch.im/mcp/perplexity)
-- **Gemini CLI:** Official Gemini CLI Extensions Gallery (`gemini extensions install https://github.com/founden-bot/peoplesearch-mcp`)
-- **Pricing:** 10 free credits on signup, Monthly Rollover Plans from $19/mo (unused credits roll over, cancel anytime), or non-expiring packs from $5 at [peoplesearch.im/pricing](https://peoplesearch.im/pricing).
