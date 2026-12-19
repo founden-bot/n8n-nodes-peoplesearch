@@ -63,3 +63,12 @@ Searching is free; credits are spent only on people unlocked and emails found. A
 - **Monthly Rollover Plans:** Starter ($19/mo for 600 credits), Growth ($49/mo for 1,800 credits), or Agency ($149/mo for 6,000 credits). Unused credits roll over every month.
 
 See the step-by-step [n8n enrichment guide](https://peoplesearch.im/developers/n8n), downloadable [workflow templates](https://peoplesearch.im/developers/templates), or compare options on [peoplesearch.im/pricing](https://peoplesearch.im/pricing).
+
+## Multi-Assistant MCP & Q1 2027 Prospecting
+
+Use the same PeopleSearch.im API key and shared credit balance ($0 seat fees) across every AI assistant:
+
+- **Claude (Claude.ai, Desktop, Claude Code):** [Claude MCP & Official Plugin Guide](https://peoplesearch.im/mcp/claude)
+- **Perplexity (Desktop, Comet, Sonar workflows):** [Perplexity MCP Prospecting Guide](https://peoplesearch.im/mcp/perplexity)
+- **Gemini CLI:** Official Gemini CLI Extensions Gallery (`gemini extensions install https://github.com/founden-bot/peoplesearch-mcp`)
+- **Pricing:** 10 free credits on signup, Monthly Rollover Plans from $19/mo (unused credits roll over, cancel anytime), or non-expiring packs from $5 at [peoplesearch.im/pricing](https://peoplesearch.im/pricing).
