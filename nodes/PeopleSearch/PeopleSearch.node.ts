@@ -79,7 +79,7 @@ export class PeopleSearch implements INodeType {
 							request: {
 								method: 'POST',
 								url: '/deliver',
-								body: { query: '={{$parameter.query}}', count: '={{$parameter.count}}', withEmail: '={{$parameter.withEmail}}' },
+								body: { query: '={{$parameter.query}}', count: '={{$parameter.count}}', withEmail: '={{$parameter.withEmail}}', newOnly: '={{$parameter.newOnly === true}}' },
 							},
 							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'profiles' } }] },
 						},
@@ -128,6 +128,14 @@ export class PeopleSearch implements INodeType {
 				type: 'boolean',
 				default: false,
 				description: 'Whether to also look up each unlocked person\'s verified work email (1 more credit each, refunded when none is found)',
+				displayOptions: { show: { resource: ['person'], operation: ['deliver'] } },
+			},
+			{
+				displayName: 'Only New People',
+				name: 'newOnly',
+				type: 'boolean',
+				default: false,
+				description: 'Whether to skip people your account has unlocked before and bring the next ones instead. Turn it on for a workflow that runs on a schedule, so each run finds someone new.',
 				displayOptions: { show: { resource: ['person'], operation: ['deliver'] } },
 			},
 			{
