@@ -1,0 +1,37 @@
+{
+	"node": "n8n-nodes-peoplesearch.peopleSearch",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Sales", "Marketing & Content"],
+	"subcategories": { "Sales": ["Lead Generation", "Enrichment"] },
+	"alias": [
+		"Email Finder",
+		"Find Email",
+		"Work Email",
+		"Business Email",
+		"Verify Email",
+		"Email Verification",
+		"Email Enrichment",
+		"Lead Generation",
+		"Leads",
+		"Prospecting",
+		"Enrichment",
+		"Contact Enrichment",
+		"Contact Data",
+		"B2B Data",
+		"LinkedIn",
+		"LinkedIn Profile",
+		"Find People",
+		"Company Search",
+		"Company Data",
+		"Recruiting",
+		"Sourcing",
+		"Candidates",
+		"Sales",
+		"CRM Enrichment"
+	],
+	"resources": {
+		"credentialDocumentation": [{ "url": "https://peoplesearch.im/developers/n8n" }],
+		"primaryDocumentation": [{ "url": "https://peoplesearch.im/developers/n8n" }]
+	}
+}
