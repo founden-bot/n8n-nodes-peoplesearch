@@ -161,3 +161,32 @@ test('nobody fits: a row that says why, or no row when that is switched off; wor
 	const one = await out(context({ params, version: 1, answer: () => ({ body: { ok: true, profiles: [{ id: '1', profile: profile('Ann') }] } }) }));
 	assert.equal(one[0].json.profile.name, 'Ann');
 });
+
+test('people whose email was not looked up say why, with where credits come from', async () => {
+	const held = 'There is no room for free email lookups right now. The Trial pack adds credits: https://peoplesearch.im/buy?pack=starter';
+	const idle = (name) => ({ id: name, profile: profile(name, { email: null, emailStatus: 'idle', emailCertainty: null }) });
+	const params = { resource: 'person', operation: 'deliver', query: 'ceos', count: 2, withEmail: true };
+	const given = (more) => () => ({ body: { ok: true, profiles: [{ id: '1', profile: profile('Ann') }, idle('Bo')], ...more } });
+	const ctx = context({ params, answer: given({ emailsHeld: held }) });
+	const [ann, bo] = await out(ctx);
+	assert.equal(ann.json.reason, undefined);
+	assert.deepEqual([bo.json.found, bo.json.name, bo.json.email, bo.json.reason], [true, 'Bo', null, held]);
+	assert.equal(ctx.hints.length, 1);
+	assert.match(ctx.hints[0].message, /^One person came without an email, .*\/buy/);
+	const short = await out(context({ params, answer: given({ emailsUnpaid: 1, topUp: { message: '1 email lookup skipped. Add 100 credits: https://peoplesearch.im/buy' } }) }));
+	assert.match(short[1].json.reason, /^1 email lookup skipped/);
+	// Emails nobody asked for are no news, and workflows of version 1 keep the rows they had.
+	const quiet = context({ params: { ...params, withEmail: false }, answer: given({}) });
+	assert.equal((await out(quiet))[1].json.reason, undefined);
+	assert.equal(quiet.hints.length, 0);
+	assert.deepEqual((await out(context({ params, version: 1, answer: given({ emailsHeld: held }) })))[1].json, idle('Bo'));
+
+	const list = context({
+		rows: 3,
+		params: { resource: 'person', operation: 'atCompany', atCompany: (i) => `c${i}.com`, jobTitles: 'ceo', perCompany: 1, withEmail: true },
+		answer: ({ body }) => ({ body: { ok: true, message: held, paidNow: true, results: body.companies.map((c, n) => ({ state: 'found', people: [n ? idle(c) : { id: c, profile: profile(c) }] })) } }),
+	});
+	const rows = await out(list);
+	assert.deepEqual(rows.map((r) => r.json.reason), [undefined, held, held]);
+	assert.match(list.hints[0].message, /^2 people came without an email/);
+});

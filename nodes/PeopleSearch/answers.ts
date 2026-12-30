@@ -27,10 +27,25 @@ export function personRow(profile: IDataObject, extra: IDataObject = {}): IDataO
 	return row;
 }
 
+/** People whose email was asked for and never looked up, since the credits or the free lookups ran out first. */
+export const withoutLookup = (people: Delivered[]): Delivered[] => people.filter((person) => person.profile?.emailStatus === 'idle');
+
+/** Why the emails of the people in this answer were left out, with where to go for more; empty when none was. */
+export function emailsLeftOut(answer: IDataObject): string {
+	const more = text(((answer.topUp ?? {}) as IDataObject).message);
+	return text(answer.emailsHeld) || (Number(answer.emailsUnpaid) ? more || 'The account ran out of credits before every email was looked up.' : '');
+}
+
+/** The rows of the people found, in columns. One that came without its email being looked up says why in `reason`. */
+export function peopleFound(people: Delivered[], leftOut: string, extra: IDataObject = {}): IDataObject[] {
+	const idle = new Set(leftOut ? withoutLookup(people) : []);
+	return people.map((person) => ({ ...personRow(person.profile, { id: person.id, ...extra }), ...(idle.has(person) ? { reason: leftOut } : {}) }));
+}
+
 /** Find Many: a row a person, and when nobody fits the reason in words. */
-export function peopleRows(answer: IDataObject, flat: boolean): { rows: IDataObject[]; why?: string } {
+export function peopleRows(answer: IDataObject, flat: boolean, leftOut = ''): { rows: IDataObject[]; why?: string } {
 	const people = (answer.profiles ?? []) as Delivered[];
-	if (people.length) return { rows: flat ? people.map((person) => personRow(person.profile, { id: person.id })) : people };
+	if (people.length) return { rows: flat ? peopleFound(people, leftOut) : people };
 	const skipped = Number(answer.skipped) || 0;
 	return {
 		rows: [],

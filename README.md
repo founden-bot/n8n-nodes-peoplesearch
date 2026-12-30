@@ -50,7 +50,7 @@ Built and tested with n8n 1.x and 2.x (n8n nodes API version 1). No runtime depe
 - **Enrich new CRM contacts:** your CRM's trigger, then PeopleSearch.im (Email, Find by Name) with the contact's first name, last name and company website, then update the contact with `email`.
 - **Clean a list before sending:** a list of addresses, then PeopleSearch.im (Email, Verify), then an IF node on `verdict` equal to `deliverable`.
 
-**Long lists.** The node works through your rows a few at a time. When a row cannot be answered, or the credits run out partway, everything found so far is still given back, and each row that was not reached says why in `reason`. A row for which nobody was found says so too, with `found` set to false (switch that off with **Say Why When Nobody Is Found**).
+**Long lists.** The node works through your rows a few at a time. When a row cannot be answered, or the credits run out partway, everything found so far is still given back, and each row that was not reached says why in `reason`. So does a person whose email was not looked up because the credits or the free lookups ran out. A row for which nobody was found says so too, with `found` set to false (switch that off with **Say Why When Nobody Is Found**).
 
 **Ready workflows** (Import from URL in n8n):
 

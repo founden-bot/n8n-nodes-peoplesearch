@@ -1,7 +1,7 @@
 import type { IDataObject, IExecuteFunctions, IHttpRequestMethods, INodeExecutionData, JsonObject } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 
-import { lookupRow, peopleRows, personRow, previewRow, text, type Delivered } from './answers';
+import { emailsLeftOut, lookupRow, peopleFound, peopleRows, previewRow, text, withoutLookup, type Delivered } from './answers';
 
 /**
  * Runs the node over the rows it is given.
@@ -102,6 +102,14 @@ export async function run(this: IExecuteFunctions): Promise<Row[][]> {
 		failures.set(i, error);
 		if (error instanceof Refused && error.stopsAll) stop ??= error;
 	};
+	// People whose email was asked for and not looked up, and the first reason given.
+	const noEmail = { people: 0, why: '' };
+	const countLeftOut = (people: Delivered[], why: string) => {
+		const left = why ? withoutLookup(people).length : 0;
+		if (!left) return;
+		noEmail.people += left;
+		noEmail.why ||= why;
+	};
 	const explains = (i: number) => flat && param('explainEmpty', i, true) !== false;
 
 	/** `work` for each of `jobs`, `atOnce` at a time, until something stops the whole list. */
@@ -138,7 +146,7 @@ export async function run(this: IExecuteFunctions): Promise<Row[][]> {
 			groups.set(asks, [...(groups.get(asks) ?? []), i]);
 		}
 		const calls = [...groups.values()].flatMap((rows) => Array.from({ length: Math.ceil(rows.length / COMPANIES_PER_CALL) }, (_, n) => rows.slice(n * COMPANIES_PER_CALL, (n + 1) * COMPANIES_PER_CALL)));
-		const found = new Map<number, Delivered[]>();
+		const found = new Map<number, { people: Delivered[]; leftOut: string }>();
 		await each(calls, 1, async (rows) => {
 			let open = rows;
 			// A call ends on time, so companies it did not reach are sent again; a round that reaches nobody ends it.
@@ -160,7 +168,8 @@ export async function run(this: IExecuteFunctions): Promise<Row[][]> {
 					const one = results[n] ?? {};
 					const people = (one.people ?? []) as Delivered[];
 					const searchedCompany = param('atCompany', i) as string;
-					if (people.length) found.set(i, people);
+					const leftOut = param('withEmail', i, true) === true ? text(answer.message) : '';
+					if (people.length) found.set(i, { people, leftOut });
 					else if (one.state === 'left') missed.push(i);
 					else give(i, explains(i) ? [{ found: false, searchedCompany, reason: text(one.note) || 'Nobody found there.' }] : []);
 				});
@@ -177,14 +186,20 @@ export async function run(this: IExecuteFunctions): Promise<Row[][]> {
 				open = missed;
 			}
 		});
-		await finishEmails([...found.values()].flat());
-		for (const [i, people] of found) give(i, people.map((person) => (flat ? personRow(person.profile, { id: person.id, searchedCompany: param('atCompany', i) as string }) : person)));
+		await finishEmails([...found.values()].flatMap(({ people }) => people));
+		for (const [i, { people, leftOut }] of found) {
+			countLeftOut(people, leftOut);
+			give(i, flat ? peopleFound(people, leftOut, { searchedCompany: param('atCompany', i) as string }) : people);
+		}
 	} else if (key === 'person.deliver') {
 		await each(items.map((_, i) => i), 2, async (i) => {
 			try {
 				const answer = await ask({ method: 'POST', path: '/deliver', body: { query: param('query', i) as string, count: param('count', i, 5) as number, withEmail: param('withEmail', i, true) as boolean, newOnly: param('newOnly', i, false) === true } });
-				if (flat) await finishEmails((answer.profiles ?? []) as Delivered[]);
-				const { rows, why } = peopleRows(answer, flat);
+				const people = (answer.profiles ?? []) as Delivered[];
+				if (flat) await finishEmails(people);
+				const leftOut = emailsLeftOut(answer);
+				countLeftOut(people, leftOut);
+				const { rows, why } = peopleRows(answer, flat, leftOut);
 				give(i, rows.length || !explains(i) ? rows : [{ found: false, reason: why }]);
 			} catch (error) {
 				fail(i, error as Error);
@@ -243,6 +258,9 @@ export async function run(this: IExecuteFunctions): Promise<Row[][]> {
 	}
 	if (lost.length && answered.size) {
 		this.addExecutionHints({ type: 'warning', location: 'outputPane', message: `${lost.length === 1 ? 'One row was' : `${lost.length} rows were`} not looked up: ${reasonOf(lost[0]).message}` });
+	}
+	if (noEmail.people) {
+		this.addExecutionHints({ type: 'warning', location: 'outputPane', message: `${noEmail.people === 1 ? 'One person' : `${noEmail.people} people`} came without an email, since it was not looked up: ${noEmail.why}` });
 	}
 	return [answers.flat()];
 }
