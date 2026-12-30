@@ -7,7 +7,7 @@ export class PeopleSearchApi implements ICredentialType {
 
 	icon: Icon = { light: 'file:peoplesearch.svg', dark: 'file:peoplesearch.dark.svg' };
 
-	documentationUrl = 'https://peoplesearch.im/developers';
+	documentationUrl = 'https://peoplesearch.im/developers/n8n#api-keys';
 
 	properties: INodeProperties[] = [
 		{
@@ -17,7 +17,7 @@ export class PeopleSearchApi implements ICredentialType {
 			typeOptions: { password: true },
 			default: '',
 			required: true,
-			description: 'Your PeopleSearch.im API key (starts with sk_sift_). Create one on the Developers page of your account.',
+			description: 'Your PeopleSearch.im API key (starts with sk_sift_). Get one at peoplesearch.im/developers/n8n: a new account comes with free credits and its first key.',
 		},
 	];
 

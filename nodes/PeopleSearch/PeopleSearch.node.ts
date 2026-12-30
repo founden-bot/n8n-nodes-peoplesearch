@@ -1,12 +1,66 @@
-import type { INodeType, INodeTypeDescription } from 'n8n-workflow';
+import type { IExecuteFunctions, INodePropertyOptions, INodeType, INodeTypeDescription } from 'n8n-workflow';
 import { NodeConnectionTypes } from 'n8n-workflow';
+
+import { run } from './run';
+
+/** What the node does with people. */
+const PERSON_OPERATIONS: INodePropertyOptions[] = [
+	{
+		name: 'Find at a Company',
+		value: 'atCompany',
+		action: 'Find people at a company by job title',
+		description: 'Find who holds a job at one company, with their verified work emails (up to 2 credits a person)',
+	},
+	{
+		name: 'Find LinkedIn Profile',
+		value: 'findLinkedin',
+		action: 'Find a linkedin profile by name',
+		description: 'Find a person\'s LinkedIn profile from their name, with their company or job title when the name is common (2 credits, refunded when none is found)',
+	},
+	{
+		name: 'Find Many',
+		value: 'deliver',
+		action: 'Find people and their work emails',
+		description: 'Find people from a description, with their full profiles and verified work emails (up to 2 credits a person)',
+	},
+	{
+		name: 'Get by LinkedIn URL',
+		value: 'byLinkedin',
+		action: 'Get a person from a linkedin URL',
+		description: 'Read a LinkedIn profile: current job, company, work history, schools and skills (2 credits, refunded when it cannot be read)',
+	},
+	{
+		name: 'Get Work Email',
+		value: 'getEmail',
+		action: 'Get the work email of a person found before',
+		description: 'Look up the verified work email of a person found before, by their ID (1 credit, refunded when none is found)',
+	},
+	{
+		name: 'Preview',
+		value: 'search',
+		action: 'Count and preview people for free',
+		description: 'Count the people who match a description and preview a few of them, names hidden. Free.',
+	},
+];
+
+/**
+ * The versions of the node. n8n saves only what differs from a default, so a default never changes under a workflow that
+ * was built on it: version 1 opened on the free preview and without emails, version 2 opens on the people with them.
+ */
+const FIRST_VERSION = { '@version': [1] };
+const FROM_VERSION_2 = { '@version': [{ _cnd: { gte: 2 } }] };
 
 /**
  * PeopleSearch.im for n8n: find professionals from a plain-English description or exact filters, unlock their
  * profiles, find and verify work emails, and search companies, through the PeopleSearch.im REST API
- * (https://peoplesearch.im/api/v1). Declarative: every operation is one HTTP request, so the node has no runtime
- * dependencies. Searching is free; unlocking a person costs 1 credit, a verified work email 1 more (refunded when none
+ * (https://peoplesearch.im/api/v1). run.ts works through the rows it is given and answers.ts reads what the API says; the
+ * node has no runtime dependencies. Previewing is free; unlocking a person costs 1 credit, a verified work email 1 more (refunded when none
  * is found), the lookups their stated credits (refunded when nothing is found).
+ *
+ * VERSION 2 (30 Dec 2026): a person is one flat item instead of `{ id, profile: {...} }`, emails still being looked for
+ * are waited for, and an answer with nobody says why. A first try decides whether somebody stays: with Make, half of the
+ * new accounts only ever ran the free search and saw names hidden, so a new node now opens on Find Many with emails.
+ * Workflows built on version 1 keep their answers (answers.ts reads the node's version).
  */
 export class PeopleSearch implements INodeType {
 	description: INodeTypeDescription = {
@@ -14,9 +68,10 @@ export class PeopleSearch implements INodeType {
 		name: 'peopleSearch',
 		icon: { light: 'file:peoplesearch.svg', dark: 'file:peoplesearch.dark.svg' },
 		group: ['transform'],
-		version: 1,
+		version: [1, 2],
+		defaultVersion: 2,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Find people and verified work emails from a plain-English description',
+		description: 'Find people by job title, company or description, with their verified work emails',
 		defaults: { name: 'PeopleSearch.im' },
 		// The words n8n's node panel and its public catalog find this node by. They stand here, not in a PeopleSearch.node.json:
 		// n8n's catalog takes only what the description itself carries (read on 23 Dec 2026), and its loader reads this first.
@@ -25,27 +80,47 @@ export class PeopleSearch implements INodeType {
 			subcategories: { Sales: ['Lead Generation', 'Enrichment'] },
 			alias: [
 				'Email Finder',
-				'Find Email',
+				'Find Emails',
 				'Work Email',
 				'Business Email',
+				'Email Lookup',
+				'Emails',
 				'Verify Email',
+				'Validate Email',
 				'Email Verification',
 				'Email Enrichment',
 				'Lead Generation',
 				'Leads',
+				'Find Leads',
+				'Enrich Leads',
 				'Prospecting',
+				'Prospects',
 				'Enrichment',
+				'Enrich',
 				'Contact Enrichment',
+				'Contacts',
+				'Find Contacts',
 				'Contact Data',
 				'B2B Data',
+				'B2B Contacts',
+				'People Data',
 				'LinkedIn',
 				'LinkedIn Profile',
+				'LinkedIn Email',
 				'Find People',
+				'Person',
+				'Employees',
+				'Decision Makers',
+				'Job Title',
 				'Company Search',
 				'Company Data',
+				'Companies',
+				'Company Employees',
 				'Recruiting',
+				'Recruiter',
 				'Sourcing',
 				'Candidates',
+				'Hiring Manager',
 				'Sales',
 				'CRM Enrichment',
 			],
@@ -58,10 +133,6 @@ export class PeopleSearch implements INodeType {
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
 		credentials: [{ name: 'peopleSearchApi', required: true }],
-		requestDefaults: {
-			baseURL: 'https://peoplesearch.im/api/v1',
-			headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-		},
 		properties: [
 			{
 				displayName: 'Resource',
@@ -82,53 +153,18 @@ export class PeopleSearch implements INodeType {
 				name: 'operation',
 				type: 'options',
 				noDataExpression: true,
-				displayOptions: { show: { resource: ['person'] } },
-				options: [
-					{
-						name: 'Search',
-						value: 'search',
-						action: 'Search people',
-						description: 'Count the people who match a description and preview a few of them. Free.',
-						routing: {
-							request: { method: 'POST', url: '/search', body: { query: '={{$parameter.query}}', limit: '={{$parameter.previewCount}}' } },
-							// One item: how many people match (the point of a free search), how the description was read,
-							// and the masked previews. An agent using this as a tool reads the count; zero matches is an item too.
-							output: {
-								postReceive: [
-									{
-										type: 'set',
-										properties: {
-											value:
-												'={{ { total: $response.body.total, summary: $response.body.summary, previews: ($response.body.results || []).map(p => ({ name: p.maskedName, title: p.title, industry: p.industry, companySize: p.companySize, location: p.location })) } }}',
-										},
-									},
-								],
-							},
-						},
-					},
-					{
-						name: 'Unlock Many',
-						value: 'deliver',
-						action: 'Unlock people matching a description',
-						description: 'Unlock full profiles of people who match a description (1 credit each)',
-						routing: {
-							request: {
-								method: 'POST',
-								url: '/deliver',
-								body: { query: '={{$parameter.query}}', count: '={{$parameter.count}}', withEmail: '={{$parameter.withEmail}}', newOnly: '={{$parameter.newOnly === true}}' },
-							},
-							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'profiles' } }] },
-						},
-					},
-					{
-						name: 'Get Work Email',
-						value: 'getEmail',
-						action: 'Get the work email of an unlocked person',
-						description: 'Look up the verified work email of a person unlocked before (1 credit, refunded when none is found)',
-						routing: { request: { method: 'POST', url: '/email', body: { id: '={{$parameter.personId}}' } } },
-					},
-				],
+				displayOptions: { show: { resource: ['person'], ...FIRST_VERSION } },
+				options: PERSON_OPERATIONS,
 				default: 'search',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { resource: ['person'], ...FROM_VERSION_2 } },
+				options: PERSON_OPERATIONS,
+				default: 'deliver',
 			},
 			{
 				displayName: 'Description',
@@ -139,6 +175,46 @@ export class PeopleSearch implements INodeType {
 				placeholder: 'e.g. Heads of Talent at fintech companies in London',
 				description: 'Who to find, in plain English: a role, an industry, a company or website, a place, a company size',
 				displayOptions: { show: { resource: ['person'], operation: ['search', 'deliver'] } },
+			},
+			{
+				displayName: 'Company',
+				name: 'atCompany',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: 'e.g. stripe.com',
+				description: 'The company\'s website (most exact), its LinkedIn page or its name',
+				displayOptions: { show: { resource: ['person'], operation: ['atCompany'] } },
+			},
+			{
+				displayName: 'Job Titles',
+				name: 'jobTitles',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: 'e.g. Head of Sales, VP Sales',
+				description: 'Who to find there: one or more job titles separated by commas, or a role in your own words',
+				displayOptions: { show: { resource: ['person'], operation: ['atCompany'] } },
+			},
+			{
+				displayName: 'Number of People',
+				name: 'perCompany',
+				type: 'number',
+				required: true,
+				typeOptions: { minValue: 1, maxValue: 10 },
+				default: 2,
+				description: 'How many people to find at the company, at most. Each one new to your account costs 1 credit.',
+				displayOptions: { show: { resource: ['person'], operation: ['atCompany'] } },
+			},
+			{
+				displayName: 'LinkedIn URL',
+				name: 'linkedinUrl',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: 'e.g. https://www.linkedin.com/in/williamhgates',
+				description: 'The address of the person\'s LinkedIn profile',
+				displayOptions: { show: { resource: ['person', 'email'], operation: ['byLinkedin', 'findByLinkedin'] } },
 			},
 			{
 				displayName: 'Number of Previews',
@@ -157,7 +233,7 @@ export class PeopleSearch implements INodeType {
 				required: true,
 				typeOptions: { minValue: 1, maxValue: 100 },
 				default: 5,
-				description: 'How many people to unlock. Each one new to your account costs 1 credit.',
+				description: 'How many people to find. Each one new to your account costs 1 credit.',
 				displayOptions: { show: { resource: ['person'], operation: ['deliver'] } },
 			},
 			{
@@ -165,9 +241,27 @@ export class PeopleSearch implements INodeType {
 				name: 'withEmail',
 				type: 'boolean',
 				required: true,
+				default: true,
+				description: 'Whether to also look up each person\'s verified work email (1 more credit each, refunded when none is found)',
+				displayOptions: { show: { resource: ['person'], operation: ['atCompany'] } },
+			},
+			{
+				displayName: 'With Verified Work Emails',
+				name: 'withEmail',
+				type: 'boolean',
+				required: true,
 				default: false,
-				description: 'Whether to also look up each unlocked person\'s verified work email (1 more credit each, refunded when none is found)',
-				displayOptions: { show: { resource: ['person'], operation: ['deliver'] } },
+				description: 'Whether to also look up each person\'s verified work email (1 more credit each, refunded when none is found)',
+				displayOptions: { show: { resource: ['person'], operation: ['deliver'], ...FIRST_VERSION } },
+			},
+			{
+				displayName: 'With Verified Work Emails',
+				name: 'withEmail',
+				type: 'boolean',
+				required: true,
+				default: true,
+				description: 'Whether to also look up each person\'s verified work email (1 more credit each, refunded when none is found)',
+				displayOptions: { show: { resource: ['person'], operation: ['deliver'], ...FROM_VERSION_2 } },
 			},
 			{
 				displayName: 'Only New People',
@@ -175,7 +269,7 @@ export class PeopleSearch implements INodeType {
 				type: 'boolean',
 				required: true,
 				default: false,
-				description: 'Whether to skip people your account has unlocked before and bring the next ones instead. Turn it on for a workflow that runs on a schedule, so each run finds someone new.',
+				description: 'Whether to skip people your account already has and bring the next ones instead. Turn it on for a workflow that runs on a schedule, so each run finds someone new.',
 				displayOptions: { show: { resource: ['person'], operation: ['deliver'] } },
 			},
 			{
@@ -184,8 +278,17 @@ export class PeopleSearch implements INodeType {
 				type: 'string',
 				required: true,
 				default: '',
-				description: 'The ID of a person unlocked before (the "ID" of an Unlock Many result)',
+				description: 'The ID of a person found before (the "ID" of a Find Many or Find at a Company result)',
 				displayOptions: { show: { resource: ['person'], operation: ['getEmail'] } },
+			},
+
+			{
+				displayName: 'Say Why When Nobody Is Found',
+				name: 'explainEmpty',
+				type: 'boolean',
+				default: true,
+				description: 'Whether to return one item with <code>found: false</code> and the reason when nobody fits. Turn it off to return nothing instead.',
+				displayOptions: { show: { resource: ['person'], operation: ['atCompany', 'deliver'], ...FROM_VERSION_2 } },
 			},
 
 			// ---- Email ----
@@ -197,31 +300,22 @@ export class PeopleSearch implements INodeType {
 				displayOptions: { show: { resource: ['email'] } },
 				options: [
 					{
+						name: 'Find by LinkedIn URL',
+						value: 'findByLinkedin',
+						action: 'Find a work email from a linkedin URL',
+						description: 'Find the verified work email of the person behind a LinkedIn profile (3 credits, refunded when none is found)',
+					},
+					{
 						name: 'Find by Name',
 						value: 'findByName',
 						action: 'Find a work email by name and company',
 						description: 'Find a person\'s verified work email from their name and company (2 credits, refunded when none is found)',
-						routing: {
-							request: {
-								method: 'POST',
-								url: '/tools',
-								body: {
-									tool: 'work-email-finder',
-									input: { firstname: '={{$parameter.firstName}}', lastname: '={{$parameter.lastName}}', domainOrCompany: '={{$parameter.company}}' },
-								},
-							},
-							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'result' } }] },
-						},
 					},
 					{
 						name: 'Verify',
 						value: 'verify',
 						action: 'Verify an email address',
 						description: 'Check whether an email address will deliver (1 credit, free checks first)',
-						routing: {
-							request: { method: 'POST', url: '/tools', body: { tool: 'email-verifier', input: { email: '={{$parameter.email}}' } } },
-							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'result' } }] },
-						},
 					},
 				],
 				default: 'findByName',
@@ -232,7 +326,7 @@ export class PeopleSearch implements INodeType {
 				type: 'string',
 				required: true,
 				default: '',
-				displayOptions: { show: { resource: ['email'], operation: ['findByName'] } },
+				displayOptions: { show: { resource: ['person', 'email'], operation: ['findByName', 'findLinkedin'] } },
 			},
 			{
 				displayName: 'Last Name',
@@ -240,7 +334,7 @@ export class PeopleSearch implements INodeType {
 				type: 'string',
 				required: true,
 				default: '',
-				displayOptions: { show: { resource: ['email'], operation: ['findByName'] } },
+				displayOptions: { show: { resource: ['person', 'email'], operation: ['findByName', 'findLinkedin'] } },
 			},
 			{
 				displayName: 'Company',
@@ -251,6 +345,24 @@ export class PeopleSearch implements INodeType {
 				placeholder: 'e.g. stripe.com',
 				description: 'The company\'s website (most exact) or its name',
 				displayOptions: { show: { resource: ['email'], operation: ['findByName'] } },
+			},
+			{
+				displayName: 'Company',
+				name: 'employer',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. stripe.com',
+				description: 'Where they work: the company\'s website (most exact) or its name. A name only one person has needs neither this nor a job title.',
+				displayOptions: { show: { resource: ['person'], operation: ['findLinkedin'] } },
+			},
+			{
+				displayName: 'Job Title',
+				name: 'jobTitle',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. Head of Sales',
+				description: 'Their job, to tell people with the same name apart',
+				displayOptions: { show: { resource: ['person'], operation: ['findLinkedin'] } },
 			},
 			{
 				displayName: 'Email',
@@ -273,72 +385,44 @@ export class PeopleSearch implements INodeType {
 					{
 						name: 'Company & Domain Intel',
 						value: 'companyIntel',
-						action: 'Enrich a company domain live contacts tech whois dns jobs',
-						description: 'Pull live website emails, phones, tech stack, WHOIS age, MX/SPF/DMARC, and open jobs (1 credit, 24/7)',
-						routing: {
-							request: { method: 'GET', url: '/tools/company-intel', qs: { domain: '={{$parameter.domain}}' } },
-							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'result' } }] },
-						},
+						action: 'Get the contacts tech stack and open jobs of a company',
+						description: 'Pull live website emails, phones, tech stack, WHOIS age, MX/SPF/DMARC, and open jobs (1 credit)',
 					},
 					{
 						name: 'Domain WHOIS & Age',
 						value: 'domainWhois',
-						action: 'Look up domain WHOIS and age',
+						action: 'Look up who registered a domain and when',
 						description: 'Read authoritative RDAP/WHOIS registrar, creation date, age, expiry, and nameservers (1 credit)',
-						routing: {
-							request: { method: 'GET', url: '/tools/domain-whois', qs: { domain: '={{$parameter.domain}}' } },
-							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'result' } }] },
-						},
 					},
 					{
 						name: 'Email Provider & DNS',
 						value: 'emailProvider',
-						action: 'Audit domain email provider spf and dmarc',
+						action: 'Get the email provider of a domain',
 						description: 'Detect Google Workspace, Microsoft 365, Mimecast, Proofpoint, SPF senders, and DMARC (1 credit)',
-						routing: {
-							request: { method: 'GET', url: '/tools/email-provider', qs: { domain: '={{$parameter.domain}}' } },
-							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'result' } }] },
-						},
 					},
 					{
-						name: 'Open Job Openings',
+						name: 'Open Jobs',
 						value: 'companyJobs',
-						action: 'Find live company job openings',
+						action: 'Get the open jobs of a company',
 						description: 'Pull open roles from Greenhouse, Lever, Ashby, Workable, or SmartRecruiters (1 credit)',
-						routing: {
-							request: { method: 'GET', url: '/tools/company-jobs', qs: { domain: '={{$parameter.domain}}' } },
-							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'result' } }] },
-						},
 					},
 					{
 						name: 'Search',
 						value: 'search',
 						action: 'Search companies',
 						description: 'Find companies from a description: industry, place, size, keywords. Free.',
-						routing: {
-							request: { method: 'POST', url: '/search', body: { entity: 'company', query: '={{$parameter.companyQuery}}', limit: '={{$parameter.companyLimit}}' } },
-							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'companies' } }] },
-						},
 					},
 					{
 						name: 'Tech Stack Detector',
 						value: 'techStack',
-						action: 'Detect a website tech stack',
+						action: 'Get the tech stack of a website',
 						description: 'Identify CMS, ecommerce, analytics, CRM, payments, CDN, and frameworks live (1 credit)',
-						routing: {
-							request: { method: 'GET', url: '/tools/tech-stack', qs: { domain: '={{$parameter.domain}}' } },
-							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'result' } }] },
-						},
 					},
 					{
 						name: 'Website Contacts',
 						value: 'websiteContacts',
-						action: 'Extract public contacts and socials from a website',
+						action: 'Get the emails phones and socials on a website',
 						description: 'Crawl homepage, contact, about, and legal pages for emails, phones, and socials (1 credit)',
-						routing: {
-							request: { method: 'GET', url: '/tools/website-contacts', qs: { domain: '={{$parameter.domain}}' } },
-							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'result' } }] },
-						},
 					},
 				],
 				default: 'companyIntel',
@@ -379,4 +463,8 @@ export class PeopleSearch implements INodeType {
 			},
 		],
 	};
+
+	async execute(this: IExecuteFunctions) {
+		return await run.call(this);
+	}
 }

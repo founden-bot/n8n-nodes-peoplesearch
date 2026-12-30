@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-peoplesearch",
-  "version": "0.2.8",
-  "description": "PeopleSearch.im for n8n: B2B people search, live-verified work emails, LinkedIn lookup, and live company/domain intelligence (WHOIS, DNS, contacts, tech stack, open jobs).",
+  "version": "0.3.0",
+  "description": "Find people by job title, company or description in n8n, with their verified work emails: one role at a whole list of companies, a LinkedIn profile from a name, email lookup and verification, and live company data.",
   "keywords": [
     "n8n-community-node-package",
     "n8n",
@@ -9,12 +9,16 @@
     "email finder",
     "work email",
     "email verification",
+    "linkedin email",
     "lead generation",
+    "lead enrichment",
+    "contact enrichment",
+    "find contacts",
     "recruiting",
     "b2b data"
   ],
   "license": "MIT",
-  "homepage": "https://peoplesearch.im/developers",
+  "homepage": "https://peoplesearch.im/developers/n8n",
   "author": {
     "name": "PeopleSearch.im",
     "email": "hello@peoplesearch.im"
