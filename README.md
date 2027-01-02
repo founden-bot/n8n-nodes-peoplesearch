@@ -74,3 +74,9 @@ Previews are free; credits are spent only on people and emails found. Anyone can
 - **Monthly Rollover Plans:** Starter ($19/mo for 600 credits), Growth ($49/mo for 1,800 credits), or Agency ($149/mo for 6,000 credits). Unused credits roll over for up to 12 months.
 
 See the step-by-step [n8n enrichment guide](https://peoplesearch.im/developers/n8n), downloadable [workflow templates](https://peoplesearch.im/developers/templates), or compare options on [peoplesearch.im/pricing](https://peoplesearch.im/pricing).
+
+## Q1 2027 Measured Accuracy & Multi-Assistant Ecosystem
+
+- **Measured production accuracy (30d ending 2 Jan 2027, n=1,000 searches / 953 email lookups):** **85.7%** plain-English search match rate (**89.0%** industry+geo+role, **88.0%** company+role), **53.4%** live SMTP-verified work-email hit rate (**61.1%** Recruiting/HR, **60.0%** C-Suite), and **71,035 automatic 1-credit miss refunds** (`0` net email credits when no verified email is found). Full dataset: [Zenodo DOI 10.5281/zenodo.25889070](https://doi.org/10.5281/zenodo.25889070).
+- **Verified n8n Cloud node:** `n8n-nodes-peoplesearch@0.3.1` (install directly from the n8n Cloud node panel or Settings > Community Nodes).
+- **Also available across Claude, Perplexity, Gemini CLI, Cursor & AWS:** [Remote MCP Server](https://peoplesearch.im/mcp) (`im.peoplesearch/email-finder` v1.10.2 on Official MCP Registry), [Claude/Perplexity/Gemini Starter Kit](https://github.com/founden-bot/peoplesearch-claude-gemini-perplexity-kit), [AWS Marketplace](https://peoplesearch.im/developers/aws-marketplace), and [Global A2A Registry](https://www.a2a-registry.org/agent/im.peoplesearch.peoplesearchim).
